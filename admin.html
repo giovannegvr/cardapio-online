@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Administrativo - Delivery</title>
+  <style>
+    :root { --primary: #2563eb; --bg: #f3f4f6; --card: #ffffff; --text: #111827; --border: #e5e7eb; --danger: #dc2626; --success: #16a34a; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    h1, h2, h3 { margin-bottom: 12px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; margin-bottom: 12px; font-size: 0.95rem; }
+    .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { background: #fff; border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-box { background: #eff6ff; padding: 16px; border-radius: 10px; border-left: 4px solid var(--primary); }
+    .kpi-val { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- Tela de Login -->
+  <div class="container" id="loginScreen" style="max-width: 400px; margin-top: 60px;">
+    <div class="card">
+      <h2>Acesso Restrito</h2>
+      <p style="font-size:0.85rem; color:#6b7280; margin-bottom:16px;">Entre com seu e-mail e senha cadastrados no Firebase.</p>
+      <label>E-mail</label>
+      <input type="email" id="loginEmail" placeholder="seu@email.com">
+      <label>Senha</label>
+      <input type="password" id="loginPass" placeholder="••••••••">
+      <button class="btn btn-primary" style="width:100%;" onclick="doLogin()">Entrar no Painel</button>
+    </div>
+  </div>
+
+  <!-- Painel Principal -->
+  <div class="container" id="adminPanel" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h1>Painel da Loja</h1>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">Sair</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('ordersTab', this)">Pedidos & Relatório</button>
+      <button class="tab-btn" onclick="showTab('productsTab', this)">Produtos & Preços</button>
+      <button class="tab-btn" onclick="showTab('settingsTab', this)">Configurações & Bairros</button>
+    </div>
+
+    <!-- ABA 1: PEDIDOS E RELATÓRIO -->
+    <div id="ordersTab" class="tab-content">
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div style="font-size:0.8rem; font-weight:600;">Total de Pedidos</div>
+          <div class="kpi-val" id="kpiTotalOrders">0</div>
+        </div>
+        <div class="kpi-box">
+          <div style="font-size:0.8rem; font-weight:600;">Faturamento Registrado</div>
+          <div class="kpi-val" id="kpiRevenue">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3>Histórico de Pedidos</h3>
+          <button class="btn btn-success btn-sm" onclick="exportCSV()">Exportar Excel (CSV)</button>
+        </div>
+        <div id="ordersList">Carregando pedidos...</div>
+      </div>
+    </div>
+
+    <!-- ABA 2: PRODUTOS -->
+    <div id="productsTab" class="tab-content" style="display:none;">
+      <div class="card">
+        <h3 id="formProdTitle">Cadastrar / Editar Produto</h3>
+        <input type="hidden" id="editProdId">
+        <div class="grid-2">
+          <div>
+            <label>Nome do Produto</label>
+            <input type="text" id="prodName" placeholder="Ex: Pastel de Carne Seca">
+          </div>
+          <div>
+            <label>Categoria</label>
+            <input type="text" id="prodCategory" placeholder="Ex: Pastéis Salgados">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Preço (R$)</label>
+            <input type="number" step="0.01" id="prodPrice" placeholder="14.90">
+          </div>
+          <div>
+            <label>Link da Foto (Opcional)</label>
+            <input type="text" id="prodImage" placeholder="https://...">
+          </div>
+        </div>
+        <label>Descrição</label>
+        <input type="text" id="prodDesc" placeholder="Ingredientes e detalhes do item">
+        
+        <label>Adicionais (Formato: Nome:Preço separados por vírgula)</label>
+        <input type="text" id="prodAddons" placeholder="Ex: Catupiry:3.50, Bacon:4.00, Queijo Extra:3.00">
+
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" onclick="saveProduct()">Salvar Produto</button>
+          <button class="btn" style="background:#e5e7eb;" onclick="resetProdForm()">Limpar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Itens Cadastrados</h3>
+        <div id="adminProductsList"></div>
+      </div>
+    </div>
+
+    <!-- ABA 3: CONFIGURAÇÕES -->
+    <div id="settingsTab" class="tab-content" style="display:none;">
+      <div class="card">
+        <h3>Dados Gerais da Loja</h3>
+        <div class="grid-2">
+          <div>
+            <label>Nome da Loja</label>
+            <input type="text" id="cfgName">
+          </div>
+          <div>
+            <label>WhatsApp (55 + DDD + Número)</label>
+            <input type="text" id="cfgWhatsapp" placeholder="5562999999999">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Status da Loja</label>
+            <select id="cfgOpen">
+              <option value="true">Aberta (Recebendo pedidos)</option>
+              <option value="false">Fechada</option>
+            </select>
+          </div>
+          <div>
+            <label>Tempo Estimado de Entrega</label>
+            <input type="text" id="cfgTime" placeholder="30 - 45 min">
+          </div>
+        </div>
+        <label>Chave Pix</label>
+        <input type="text" id="cfgPix">
+
+        <label>Bairros e Taxas (Um por linha no formato: Nome do Bairro:Valor)</label>
+        <textarea id="cfgNeighborhoods" rows="4" placeholder="Setor Bueno:5.00&#10;Setor Oeste:6.00&#10;Outros Bairros:10.00"></textarea>
+
+        <label>Cupons de Desconto (Um por linha no formato: CODIGO:Porcentagem)</label>
+        <textarea id="cfgCoupons" rows="3" placeholder="BEMVINDO:10&#10;CLIENTE15:15"></textarea>
+
+        <button class="btn btn-success" onclick="saveSettings()">Salvar Configurações</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // COLE AQUI AS MESMAS CHAVES DO FIREBASE USADAS NO index.html
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "SUA_API_KEY_AQUI",
+      authDomain: "SEU_PROJETO.firebaseapp.com",
+      projectId: "SEU_PROJETO",
+      storageBucket: "SEU_PROJETO.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:000000000000"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let allOrders = [];
+    let allProducts = [];
+    const formatBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    // Controle de Sessão
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("adminPanel").style.display = "block";
+        loadAllAdminData();
+      } else {
+        document.getElementById("loginScreen").style.display = "block";
+        document.getElementById("adminPanel").style.display = "none";
+      }
+    });
+
+    window.doLogin = async () => {
+      const email = document.getElementById("loginEmail").value;
+      const pass = document.getElementById("loginPass").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        alert("Erro no login: Verifique e-mail e senha.");
+      }
+    };
+
+    window.doLogout = () => signOut(auth);
+
+    window.showTab = (tabId, btn) => {
+      document.querySelectorAll(".tab-content").forEach(t => t.style.display = "none");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).style.display = "block";
+      btn.classList.add("active");
+    };
+
+    async function loadAllAdminData() {
+      await loadOrders();
+      await loadProducts();
+      await loadSettings();
+    }
+
+    // --- PEDIDOS ---
+    async function loadOrders() {
+      const q = query(collection(db, "orders"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      allOrders = [];
+      let totalRev = 0;
+
+      snap.forEach(d => {
+        const data = d.data();
+        allOrders.push({ id: d.id, ...data });
+        totalRev += Number(data.total || 0);
+      });
+
+      document.getElementById("kpiTotalOrders").textContent = allOrders.length;
+      document.getElementById("kpiRevenue").textContent = formatBRL(totalRev);
+
+      const container = document.getElementById("ordersList");
+      if (allOrders.length === 0) {
+        container.innerHTML = "<p style='color:#6b7280;'>Nenhum pedido registrado ainda.</p>";
+        return;
+      }
+
+      container.innerHTML = allOrders.map(o => {
+        const dateStr = o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString('pt-BR') : "Agora";
+        const itemsSummary = (o.items || []).map(i => `${i.qty}x ${i.name}`).join(", ");
+        return `
+          <div class="item-row" style="flex-direction:column; align-items:flex-start;">
+            <div style="display:flex; justify-content:space-between; width:100%;">
+              <strong>${o.customerName} • <span style="color:#16a34a;">${formatBRL(o.total)}</span></strong>
+              <span style="font-size:0.8rem; color:#6b7280;">${dateStr}</span>
+            </div>
+            <div style="font-size:0.85rem; margin:4px 0;">${itemsSummary}</div>
+            <div style="font-size:0.8rem; color:#4b5563;">${o.neighborhood} (${o.address}) • Pagamento: ${o.paymentMethod}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.exportCSV = () => {
+      let csv = "Data;Cliente;Tipo;Bairro;Pagamento;Total\n";
+      allOrders.forEach(o => {
+        const d = o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString('pt-BR') : "";
+        csv += `"${d}";"${o.customerName}";"${o.deliveryType}";"${o.neighborhood}";"${o.paymentMethod}";"${String(o.total).replace('.', ',')}"\n`;
+      });
+      const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "relatorio-pedidos.csv";
+      a.click();
+    };
+
+    // --- PRODUTOS ---
+    async function loadProducts() {
+      const snap = await getDocs(collection(db, "products"));
+      allProducts = [];
+      snap.forEach(d => allProducts.push({ id: d.id, ...d.data() }));
+
+      const list = document.getElementById("adminProductsList");
+      list.innerHTML = allProducts.map(p => `
+        <div class="item-row">
+          <div>
+            <strong>${p.name}</strong> <span style="font-size:0.8rem; color:#6b7280;">(${p.category})</span>
+            <div style="font-size:0.85rem; color:#16a34a; font-weight:700;">${formatBRL(p.price)} • ${p.active !== false ? 'Ativo' : 'Pausado'}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" style="background:#fef3c7;" onclick="toggleProductStatus('${p.id}', ${p.active !== false})">${p.active !== false ? 'Pausar' : 'Ativar'}</button>
+            <button class="btn btn-primary btn-sm" onclick="editProduct('${p.id}')">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Excluir</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.saveProduct = async () => {
+      const id = document.getElementById("editProdId").value;
+      const name = document.getElementById("prodName").value.trim();
+      const category = document.getElementById("prodCategory").value.trim() || "Geral";
+      const price = parseFloat(document.getElementById("prodPrice").value);
+      const image = document.getElementById("prodImage").value.trim();
+      const description = document.getElementById("prodDesc").value.trim();
+      const addonsRaw = document.getElementById("prodAddons").value.trim();
+
+      if (!name || isNaN(price)) return alert("Preencha pelo menos o nome e o preço do produto.");
+
+      const addons = addonsRaw ? addonsRaw.split(",").map(item => {
+        const [aName, aPrice] = item.split(":");
+        return { name: aName.trim(), price: parseFloat(aPrice) || 0 };
+      }) : [];
+
+      const payload = { name, category, price, image, description, addons, active: true };
+
+      if (id) {
+        await updateDoc(doc(db, "products", id), payload);
+      } else {
+        await addDoc(collection(db, "products"), payload);
+      }
+
+      resetProdForm();
+      loadProducts();
+      alert("Produto salvo com sucesso!");
+    };
+
+    window.editProduct = (id) => {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("editProdId").value = p.id;
+      document.getElementById("prodName").value = p.name;
+      document.getElementById("prodCategory").value = p.category;
+      document.getElementById("prodPrice").value = p.price;
+      document.getElementById("prodImage").value = p.image || "";
+      document.getElementById("prodDesc").value = p.description || "";
+      document.getElementById("prodAddons").value = (p.addons || []).map(a => `${a.name}:${a.price}`).join(", ");
+      document.getElementById("formProdTitle").textContent = "Editando: " + p.name;
+    };
+
+    window.toggleProductStatus = async (id, currentStatus) => {
+      await updateDoc(doc(db, "products", id), { active: !currentStatus });
+      loadProducts();
+    };
+
+    window.deleteProduct = async (id) => {
+      if (confirm("Tem certeza que deseja excluir este produto?")) {
+        await deleteDoc(doc(db, "products", id));
+        loadProducts();
+      }
+    };
+
+    window.resetProdForm = () => {
+      document.getElementById("editProdId").value = "";
+      document.getElementById("prodName").value = "";
+      document.getElementById("prodCategory").value = "";
+      document.getElementById("prodPrice").value = "";
+      document.getElementById("prodImage").value = "";
+      document.getElementById("prodDesc").value = "";
+      document.getElementById("prodAddons").value = "";
+      document.getElementById("formProdTitle").textContent = "Cadastrar / Editar Produto";
+    };
+
+    // --- CONFIGURAÇÕES ---
+    async function loadSettings() {
+      const snap = await getDoc(doc(db, "config", "store"));
+      if (!snap.exists()) return;
+      const cfg = snap.data();
+
+      document.getElementById("cfgName").value = cfg.storeName || "";
+      document.getElementById("cfgWhatsapp").value = cfg.whatsapp || "";
+      document.getElementById("cfgOpen").value = String(cfg.isOpen !== false);
+      document.getElementById("cfgTime").value = cfg.deliveryTime || "";
+      document.getElementById("cfgPix").value = cfg.pixKey || "";
+      document.getElementById("cfgNeighborhoods").value = (cfg.neighborhoods || []).map(n => `${n.name}:${n.fee}`).join("\n");
+      document.getElementById("cfgCoupons").value = (cfg.coupons || []).map(c => `${c.code}:${c.discountPercent}`).join("\n");
+    }
+
+    window.saveSettings = async () => {
+      const neighborhoods = document.getElementById("cfgNeighborhoods").value.trim().split("\n").filter(Boolean).map(line => {
+        const [name, fee] = line.split(":");
+        return { name: name.trim(), fee: parseFloat(fee) || 0 };
+      });
+
+      const coupons = document.getElementById("cfgCoupons").value.trim().split("\n").filter(Boolean).map(line => {
+        const [code, pct] = line.split(":");
+        return { code: code.trim().toUpperCase(), discountPercent: parseFloat(pct) || 0 };
+      });
+
+      const payload = {
+        storeName: document.getElementById("cfgName").value.trim(),
+        whatsapp: document.getElementById("cfgWhatsapp").value.trim(),
+        isOpen: document.getElementById("cfgOpen").value === "true",
+        deliveryTime: document.getElementById("cfgTime").value.trim(),
+        pixKey: document.getElementById("cfgPix").value.trim(),
+        neighborhoods,
+        coupons
+      };
+
+      await setDoc(doc(db, "config", "store"), payload);
+      alert("Configurações atualizadas em tempo real!");
+    };
+  </script>
+</body>
+</html>
