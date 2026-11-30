@@ -197,16 +197,13 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, doc, getDoc, collection, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // COLE AQUI AS SUAS CHAVES DO FIREBASE (PASSO 5 DO TUTORIAL)
-    // =========================================================================
     const firebaseConfig = {
-      apiKey: "SUA_API_KEY_AQUI",
-      authDomain: "SEU_PROJETO.firebaseapp.com",
-      projectId: "SEU_PROJETO",
-      storageBucket: "SEU_PROJETO.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:000000000000"
+      apiKey: "AIzaSyCxw3aqTbQe5cEk9WGaZNSxVC8kD49RGqI",
+      authDomain: "cardapio-online---cidokas.firebaseapp.com",
+      projectId: "cardapio-online---cidokas",
+      storageBucket: "cardapio-online---cidokas.firebasestorage.app",
+      messagingSenderId: "511390640046",
+      appId: "1:511390640046:web:5a8099ad20ccd4da414a3f"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -254,7 +251,7 @@
         togglePaymentFields();
       } catch (err) {
         console.error(err);
-        document.getElementById("menuContainer").innerHTML = `<div class="loading">Erro ao carregar cardápio. Verifique a configuração do Firebase.</div>`;
+        document.getElementById("menuContainer").innerHTML = `<div class="loading">Erro ao carregar cardápio: ${err.message}</div>`;
       }
     }
 
@@ -298,7 +295,7 @@
     function renderMenu(list) {
       const container = document.getElementById("menuContainer");
       if (list.length === 0) {
-        container.innerHTML = `<div class="loading">Nenhum produto disponível no momento.</div>`;
+        container.innerHTML = `<div class="loading">Nenhum produto cadastrado ainda. Acesse /admin.html para adicionar itens!</div>`;
         return;
       }
 
@@ -342,269 +339,4 @@
       document.getElementById("modalProdQty").textContent = "1";
 
       const addonsSec = document.getElementById("modalAddonsSection");
-      const addonsList = document.getElementById("modalAddonsList");
-
-      if (currentProduct.addons && currentProduct.addons.length > 0) {
-        addonsSec.style.display = "block";
-        addonsList.innerHTML = currentProduct.addons.map((ad, idx) => `
-          <label class="option-item">
-            <span><input type="checkbox" class="addon-chk" data-idx="${idx}" onchange="updateModalBtnPrice()"> ${ad.name}</span>
-            <span style="font-weight:600;">+ ${formatBRL(ad.price)}</span>
-          </label>
-        `).join("");
-      } else {
-        addonsSec.style.display = "none";
-        addonsList.innerHTML = "";
-      }
-
-      updateModalBtnPrice();
-      document.getElementById("productModal").style.display = "flex";
-    };
-
-    window.changeModalQty = (delta) => {
-      if (currentModalQty + delta >= 1) {
-        currentModalQty += delta;
-        document.getElementById("modalProdQty").textContent = currentModalQty;
-        updateModalBtnPrice();
-      }
-    };
-
-    window.updateModalBtnPrice = () => {
-      let unitPrice = Number(currentProduct.price);
-      document.querySelectorAll(".addon-chk:checked").forEach(chk => {
-        const ad = currentProduct.addons[chk.dataset.idx];
-        unitPrice += Number(ad.price);
-      });
-      document.getElementById("addToCartBtn").textContent = `Adicionar • ${formatBRL(unitPrice * currentModalQty)}`;
-    };
-
-    window.confirmAddToCart = () => {
-      const selectedAddons = [];
-      let unitPrice = Number(currentProduct.price);
-
-      document.querySelectorAll(".addon-chk:checked").forEach(chk => {
-        const ad = currentProduct.addons[chk.dataset.idx];
-        selectedAddons.push(ad);
-        unitPrice += Number(ad.price);
-      });
-
-      cart.push({
-        id: currentProduct.id,
-        name: currentProduct.name,
-        unitPrice,
-        qty: currentModalQty,
-        addons: selectedAddons,
-        note: document.getElementById("modalProdNote").value.trim()
-      });
-
-      closeModal("productModal");
-      updateCartBar();
-    };
-
-    function updateCartBar() {
-      const bar = document.getElementById("cartBar");
-      if (cart.length === 0) {
-        bar.style.display = "none";
-        return;
-      }
-      const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
-      const subtotal = cart.reduce((acc, item) => acc + (item.unitPrice * item.qty), 0);
-      
-      document.getElementById("cartCount").textContent = `${totalItems} ${totalItems === 1 ? 'item' : 'itens'}`;
-      document.getElementById("cartBarTotal").textContent = formatBRL(subtotal);
-      bar.style.display = "flex";
-    }
-
-    function populateNeighborhoods() {
-      const sel = document.getElementById("neighborhoodSelect");
-      const list = storeConfig.neighborhoods || [{ name: "Padrão", fee: 0 }];
-      sel.innerHTML = list.map((n, idx) => 
-        `<option value="${idx}">${n.name} (${Number(n.fee) === 0 ? 'Grátis' : formatBRL(n.fee)})</option>`
-      ).join("");
-    }
-
-    window.openCartModal = () => {
-      renderCartItems();
-      updateCheckoutTotals();
-      document.getElementById("cartModal").style.display = "flex";
-    };
-
-    function renderCartItems() {
-      const container = document.getElementById("cartItemsList");
-      if (cart.length === 0) {
-        closeModal("cartModal");
-        return;
-      }
-      container.innerHTML = cart.map((item, idx) => {
-        const addonsTxt = item.addons.length ? `<div style="font-size:0.78rem; color:var(--muted);">+ ${item.addons.map(a => a.name).join(", ")}</div>` : "";
-        const noteTxt = item.note ? `<div style="font-size:0.78rem; color:#b45309;">Obs: ${item.note}</div>` : "";
-        return `
-          <div class="cart-item">
-            <div style="flex:1; padding-right:8px;">
-              <div style="font-weight:700; font-size:0.92rem;">${item.name}</div>
-              ${addonsTxt}${noteTxt}
-              <div style="font-size:0.85rem; color:var(--success); font-weight:600;">${formatBRL(item.unitPrice * item.qty)}</div>
-            </div>
-            <div class="qty-controls">
-              <button class="qty-btn" onclick="updateCartItemQty(${idx}, -1)">-</button>
-              <span style="font-weight:700;">${item.qty}</span>
-              <button class="qty-btn" onclick="updateCartItemQty(${idx}, 1)">+</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    window.updateCartItemQty = (idx, delta) => {
-      cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      updateCartBar();
-      renderCartItems();
-      updateCheckoutTotals();
-    };
-
-    window.applyCoupon = () => {
-      const code = document.getElementById("couponInput").value.trim().toUpperCase();
-      const found = (storeConfig.coupons || []).find(c => c.code.toUpperCase() === code);
-      if (found) {
-        appliedCoupon = found;
-        alert(`Cupom ${found.code} aplicado (${found.discountPercent}% de desconto)!`);
-      } else {
-        appliedCoupon = null;
-        alert("Cupom inválido ou expirado.");
-      }
-      updateCheckoutTotals();
-    };
-
-    window.togglePaymentFields = () => {
-      const method = document.getElementById("paymentMethod").value;
-      document.getElementById("pixBox").style.display = method === "Pix" ? "block" : "none";
-      document.getElementById("changeField").style.display = method === "Dinheiro" ? "block" : "none";
-    };
-
-    window.copyPix = () => {
-      navigator.clipboard.writeText(storeConfig.pixKey || "");
-      alert("Chave Pix copiada!");
-    };
-
-    window.updateCheckoutTotals = () => {
-      const type = document.getElementById("deliveryType").value;
-      document.getElementById("deliveryFields").style.display = type === "delivery" ? "block" : "none";
-
-      const subtotal = cart.reduce((acc, item) => acc + (item.unitPrice * item.qty), 0);
-      let deliveryFee = 0;
-
-      if (type === "delivery" && storeConfig.neighborhoods && storeConfig.neighborhoods.length > 0) {
-        const nIdx = document.getElementById("neighborhoodSelect").value || 0;
-        deliveryFee = Number(storeConfig.neighborhoods[nIdx]?.fee || 0);
-      }
-
-      let discount = 0;
-      if (appliedCoupon) {
-        discount = subtotal * (Number(appliedCoupon.discountPercent) / 100);
-      }
-
-      const total = Math.max(0, subtotal + deliveryFee - discount);
-
-      document.getElementById("summarySubtotal").textContent = formatBRL(subtotal);
-      document.getElementById("summaryDelivery").textContent = formatBRL(deliveryFee);
-      document.getElementById("summaryDiscount").textContent = `- ${formatBRL(discount)}`;
-      document.getElementById("summaryTotal").textContent = formatBRL(total);
-
-      return { subtotal, deliveryFee, discount, total };
-    };
-
-    window.submitOrder = async () => {
-      if (!storeConfig.isOpen) {
-        alert("A loja está fechada no momento e não está recebendo pedidos.");
-        return;
-      }
-
-      const name = document.getElementById("customerName").value.trim();
-      const type = document.getElementById("deliveryType").value;
-      const address = document.getElementById("customerAddress").value.trim();
-      const payment = document.getElementById("paymentMethod").value;
-      const cashChange = document.getElementById("cashChange").value.trim();
-
-      if (!name) return alert("Por favor, informe seu nome.");
-      if (type === "delivery" && !address) return alert("Por favor, informe o endereço completo para entrega.");
-
-      const btn = document.getElementById("sendOrderBtn");
-      btn.disabled = true;
-      btn.textContent = "Registrando pedido...";
-
-      const totals = updateCheckoutTotals();
-      const nIdx = document.getElementById("neighborhoodSelect").value || 0;
-      const neighborhoodName = type === "delivery" ? (storeConfig.neighborhoods[nIdx]?.name || "") : "Retirada no Balcão";
-
-      // 1. Salvar pedido no Histórico do Firebase
-      const orderPayload = {
-        customerName: name,
-        deliveryType: type,
-        neighborhood: neighborhoodName,
-        address: type === "delivery" ? address : "Retirada",
-        paymentMethod: payment,
-        cashChange,
-        items: cart,
-        subtotal: totals.subtotal,
-        deliveryFee: totals.deliveryFee,
-        discount: totals.discount,
-        total: totals.total,
-        status: "Novo",
-        createdAt: serverTimestamp()
-      };
-
-      try {
-        await addDoc(collection(db, "orders"), orderPayload);
-      } catch (e) {
-        console.error("Erro ao salvar histórico:", e);
-      }
-
-      // 2. Montar mensagem do WhatsApp
-      let msg = `*NOVO PEDIDO - ${storeConfig.storeName.toUpperCase()}*\n`;
-      msg += `--------------------------------\n`;
-      msg += `*Cliente:* ${name}\n`;
-      msg += `*Tipo:* ${type === "delivery" ? "Entrega" : "Retirada no Balcão"}\n`;
-      if (type === "delivery") {
-        msg += `*Bairro:* ${neighborhoodName}\n`;
-        msg += `*Endereço:* ${address}\n`;
-      }
-      msg += `--------------------------------\n*ITENS DO PEDIDO:*\n`;
-
-      cart.forEach(item => {
-        msg += `• *${item.qty}x ${item.name}* (${formatBRL(item.unitPrice * item.qty)})\n`;
-        if (item.addons.length > 0) {
-          msg += `   _Adicionais: ${item.addons.map(a => a.name).join(", ")}_\n`;
-        }
-        if (item.note) {
-          msg += `   _Obs: ${item.note}_\n`;
-        }
-      });
-
-      msg += `--------------------------------\n`;
-      msg += `Subtotal: ${formatBRL(totals.subtotal)}\n`;
-      msg += `Taxa de Entrega: ${formatBRL(totals.deliveryFee)}\n`;
-      if (totals.discount > 0) msg += `Desconto (${appliedCoupon.code}): -${formatBRL(totals.discount)}\n`;
-      msg += `*TOTAL: ${formatBRL(totals.total)}*\n`;
-      msg += `*Pagamento:* ${payment}`;
-      if (payment === "Dinheiro" && cashChange) msg += ` (Troco para: ${cashChange})`;
-
-      const cleanPhone = String(storeConfig.whatsapp).replace(/\D/g, "");
-      const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
-      
-      cart = [];
-      updateCartBar();
-      closeModal("cartModal");
-      btn.disabled = false;
-      btn.textContent = "Enviar Pedido pelo WhatsApp";
-      window.location.href = waUrl;
-    };
-
-    window.closeModal = (id) => {
-      document.getElementById(id).style.display = "none";
-    };
-
-    initStore();
-  </script>
-</body>
-</html>
+      const addonsList
